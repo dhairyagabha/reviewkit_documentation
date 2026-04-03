@@ -1,0 +1,67 @@
+<header class="site-header">
+  <% overview_path = main_app.root_path %>
+  <% documentation_path = main_app.doc_path("installation") %>
+  <% examples_path = main_app.example_path("live-demo") %>
+
+  <div class="site-header__inner">
+    <%= link_to overview_path, class: "site-brand", aria: { label: "Reviewkit documentation home" } do %>
+      <span class="site-brand__copy">
+        <div class="site-brand__badge" aria-hidden="true">
+          <%= image_tag site_brand_lockup_path, alt: "Reviewkit", class: "site-brand__lockup" %>
+          <span class="site-brand__title">reviewkit</span>
+        </div>
+        <span class="site-brand__subtitle">Ruby Gem Documentation</span>
+      </span>
+    <% end %>
+
+    <div class="site-header__desktop">
+      <nav class="site-nav" aria-label="Primary">
+        <%= link_to "Overview",
+          overview_path,
+          class: nav_link_classes(overview_path, active: current_page?(overview_path)),
+          aria: { current: ("page" if current_page?(overview_path)) } %>
+        <%= link_to "Documentation",
+          documentation_path,
+          class: nav_link_classes(documentation_path, active: request.path.start_with?("/docs")),
+          aria: { current: ("page" if request.path.start_with?("/docs")) } %>
+        <%= link_to "Examples",
+          examples_path,
+          class: nav_link_classes(examples_path, active: request.path.start_with?("/examples")),
+          aria: { current: ("page" if request.path.start_with?("/examples")) } %>
+      </nav>
+
+      <%= link_to "Open Engine Demo", demo_reviews_path, class: "site-header__cta", aria: { label: "Open the mounted Reviewkit engine demo index" } %>
+    </div>
+
+    <details class="details-reset site-header__mobile">
+      <summary class="site-header__mobile-toggle" aria-label="Open navigation menu">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" class="site-header__mobile-icon">
+          <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        Menu
+      </summary>
+
+      <div class="site-header__mobile-menu">
+        <nav class="site-header__mobile-nav" aria-label="Mobile">
+          <%= link_to "Overview",
+            overview_path,
+            class: nav_link_classes(overview_path, active: current_page?(overview_path)),
+            aria: { current: ("page" if current_page?(overview_path)) } %>
+          <%= link_to "Documentation",
+            documentation_path,
+            class: nav_link_classes(documentation_path, active: request.path.start_with?("/docs")),
+            aria: { current: ("page" if request.path.start_with?("/docs")) } %>
+          <%= link_to "Examples",
+            examples_path,
+            class: nav_link_classes(examples_path, active: request.path.start_with?("/examples")),
+            aria: { current: ("page" if request.path.start_with?("/examples")) } %>
+        </nav>
+
+        <%= link_to "Open Engine Demo",
+          demo_reviews_path,
+          class: "site-header__cta site-header__cta--mobile",
+          aria: { label: "Open the mounted Reviewkit engine demo index" } %>
+      </div>
+    </details>
+  </div>
+</header>

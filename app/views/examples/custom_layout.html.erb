@@ -1,0 +1,48 @@
+<%
+erb_output = lambda do |code|
+  "<" + "%= #{code} " + "%" + ">"
+end
+
+custom_layout = [
+  "<!DOCTYPE html>",
+  '<html lang="en">',
+  "  <head>",
+  "    #{erb_output.call("csrf_meta_tags")}",
+  "    #{erb_output.call("csp_meta_tag")}",
+  %(    #{erb_output.call('stylesheet_link_tag :app, "data-turbo-track": "reload"')}),
+  "    #{erb_output.call("javascript_importmap_tags")}",
+  "    #{erb_output.call("reviewkit_assets")}",
+  "  </head>",
+  "",
+  '  <body class="admin-shell">',
+  %(    #{erb_output.call('render "shared/admin_header"')}),
+  "    #{erb_output.call("yield")}",
+  "  </body>",
+  "</html>"
+].join("\n")
+
+initializer = <<~RUBY
+  Reviewkit.configure do |config|
+    config.layout = "application"
+  end
+RUBY
+
+frame_snippet = %(#{erb_output.call('turbo_frame_tag "reviewkit_review_embed", src: demo_review_path(frame_id: "reviewkit_review_embed")')})
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Custom Layout",
+    title: "Render Reviewkit inside your host application shell",
+    description: "If the default engine layout is not enough, point Reviewkit at your host layout and keep the importmap entrypoint available through reviewkit_assets." %>
+
+  <%= render "shared/code_block", code: initializer, language: "ruby", label: "Initializer" %>
+  <%= render "shared/code_block", code: custom_layout, language: "erb", label: "Host Layout" %>
+
+  <article class="docs-panel docs-prose">
+    <h2>Keep the importmap entrypoint available</h2>
+    <p>When you use a custom layout, the host app still needs <%= inline_code("javascript_importmap_tags") %> somewhere in the page. Once that is present, <%= inline_code("reviewkit_assets") %> can add the engine stylesheet and import the engine entrypoint without redefining the importmap JSON.</p>
+    <p>If you want the host application shell to own the page chrome entirely, you can also embed the review surface with a Turbo Frame rather than handing over the full page to the engine.</p>
+    <%= render "shared/code_block", code: frame_snippet, language: "erb", label: "Frame-Based Embed" %>
+  </article>
+</section>

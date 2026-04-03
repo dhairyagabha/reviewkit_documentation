@@ -1,0 +1,58 @@
+<%
+erb_output = lambda do |code|
+  "<" + "%= #{code} " + "%" + ">"
+end
+
+erb_open = lambda do |code|
+  "<" + "% #{code} " + "%" + ">"
+end
+
+frame_snippet = [
+  %(#{erb_open.call('turbo_frame_tag "reviewkit_review_embed", src: demo_review_path(frame_id: "reviewkit_review_embed") do')}),
+  '  <div class="docs-engine-stage__placeholder">',
+  "    Loading embedded review...",
+  "  </div>",
+  erb_open.call("end")
+].join("\n")
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Embedded Frame",
+    title: "Render a Reviewkit review inside a Turbo Frame",
+    description: "Reviewkit can return frame-ready review content without the standalone page chrome, which makes it much easier to incorporate the review UI into a host application shell." %>
+
+  <article class="docs-panel docs-prose">
+    <h2>Host-side integration</h2>
+    <p>When the host application renders a <%= inline_code("turbo_frame_tag") %> whose <%= inline_code("src") %> points at a Reviewkit review route, the engine detects that frame request automatically and returns just the review surface wrapped in the requested frame.</p>
+    <p>For embeds like this one, passing <%= inline_code("reviewkit_frame_id") %> in the review URL makes the initial response deterministic even if the request is replayed without Turbo’s header.</p>
+    <p>The surrounding page still needs <%= inline_code("reviewkit_assets") %> so the embedded review has the engine stylesheet and Hotwire behavior available. That belongs in the host page that owns the frame, not in the documentation site itself.</p>
+    <%= render "shared/code_block", code: frame_snippet, language: "erb", label: "Embedded Review Frame" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Try the mounted demo directly</h2>
+    <p>The example review route is <%= inline_code(demo_review_path) %>. The docs site links you straight to the mounted engine rather than nesting that review inside another frame, which keeps the example simpler and avoids an extra layer of Turbo behavior while you are reading.</p>
+  </article>
+
+  <div class="landing-hero__actions">
+    <%= link_to "Open Review Route", demo_review_path, class: "docs-button docs-button--primary" %>
+    <%= link_to "Open Review Index", demo_reviews_path, class: "docs-button" %>
+    <%= link_to "See Live Demo", example_path("live-demo"), class: "docs-button docs-button--accent" %>
+  </div>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Turnkey default pages</h3>
+      <p>You can still mount Reviewkit normally and use the full index and review pages with no additional layout work.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Host shell compatibility</h3>
+      <p>Embedding through Turbo Frames lets the review UI live inside dashboards, admin panels, or workflow pages owned by the host app.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Turbo Stream continuity</h3>
+      <p>Comment creation, replies, resolve, and reopen actions continue to work in place because the engine still returns Turbo Stream updates for those interactions.</p>
+    </article>
+  </section>
+</section>

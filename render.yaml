@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: reviewkit-documentation
+    runtime: ruby
+    plan: starter
+    buildCommand: ./bin/render-build
+    preDeployCommand: bundle exec rails db:prepare db:seed
+    startCommand: bundle exec puma -C config/puma.rb
+    healthCheckPath: /up
+    envVars:
+      - key: RAILS_ENV
+        value: production
+      - key: RAILS_SERVE_STATIC_FILES
+        value: "true"
+      - key: FORCE_SSL
+        value: "true"
+      - key: REVIEWKIT_GEM_SOURCE
+        value: rubygems
+      - key: REVIEWKIT_VERSION
+        value: 0.1.0
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      - key: APP_HOST
+        value: reviewkit.dhairyagabhawala.com
+      - key: REVIEWKIT_DOCS_URL
+        value: https://reviewkit.dhairyagabhawala.com
+      - key: DATABASE_URL
+        fromDatabase:
+          name: reviewkit-documentation-db
+          property: connectionString
+
+databases:
+  - name: reviewkit-documentation-db
+    plan: free

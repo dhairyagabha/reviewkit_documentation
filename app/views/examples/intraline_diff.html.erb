@@ -1,0 +1,80 @@
+<%
+review = demo_review_for(DemoReviewCatalog::INTRALINE_REFERENCE)
+review_path = demo_review_path_for(DemoReviewCatalog::INTRALINE_REFERENCE)
+highlighted_rows = review.documents.sum do |document|
+  document.diff_rows.count do |row|
+    next false unless row["kind"] == "changed"
+
+    inline_changes = row["inline_changes"] || {}
+    Array(inline_changes["old"]).any? || Array(inline_changes["new"]).any?
+  end
+end
+
+sample_edits = <<~DIFF
+  - "Quarterly revenue"
+  + "Quarterly revenue report"
+
+  - "%0.2f"
+  + "%.2f"
+
+  - "Retry payment"
+  + "Try payment again"
+DIFF
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Intraline Diff",
+    title: "Highlight the exact fragment when a line is still mostly the same",
+    description: "This example uses a seeded review with small wording and formatting edits, plus one broader rewrite, so you can see where Reviewkit adds intraline emphasis and where it deliberately stays with the normal whole-line change treatment." %>
+
+  <section class="metric-grid">
+    <article class="metric-card">
+      <dt>Reference</dt>
+      <dd><%= review.external_reference %></dd>
+    </article>
+    <article class="metric-card">
+      <dt>Documents</dt>
+      <dd><%= pluralize(review.documents.count, "file") %></dd>
+    </article>
+    <article class="metric-card">
+      <dt>Focused rows</dt>
+      <dd><%= pluralize(highlighted_rows, "line") %> with intraline emphasis</dd>
+    </article>
+  </section>
+
+  <article class="docs-panel docs-prose">
+    <h2>What to look for</h2>
+    <p>Reviewkit only applies intraline emphasis when a changed line still shares at least half of its non-whitespace content. Small suffix, punctuation, and label edits clear that bar, while broader rewrites remain standard changed rows.</p>
+    <p>This seeded example stays comfortably inside the shipped safety limits, so the review can show the focused intraline behavior without tripping the fallback budgets.</p>
+    <%= render "shared/code_block", code: sample_edits, language: "diff", label: "Focused Edits Versus Whole-Line Rewrites" %>
+    <p>In the sample above, the revenue title and numeric format changes keep most of the original line intact, so the review surface highlights only the changed fragment. The payment copy change is more of a rewrite, so it stays at line level.</p>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Open the mounted review</h2>
+    <p>The seeded intraline review lives at <%= inline_code(review_path) %>. Rather than embedding it inside this page, the documentation now links straight into the mounted engine so you can inspect the real review surface without the extra frame layer.</p>
+    <p>Open the review in split or unified mode, switch files, and compare the intraline rows against the broader rewrite in the status banner partial.</p>
+  </article>
+
+  <div class="landing-hero__actions">
+    <%= link_to "Open Intraline Review", review_path, class: "docs-button docs-button--primary" %>
+    <%= link_to "Open Review Index", demo_reviews_path, class: "docs-button" %>
+    <%= link_to "See Live Demo", example_path("live-demo"), class: "docs-button docs-button--accent" %>
+  </div>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>String and copy edits stay readable</h3>
+      <p>Instead of forcing reviewers to visually scan two whole lines, the diff points directly at the inserted or replaced fragment.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Formatting tweaks still show intent</h3>
+      <p>Small changes like <%= inline_code("%0.2f") %> becoming <%= inline_code("%.2f") %> still stand out clearly even though the surrounding line is unchanged.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Larger rewrites stay honest</h3>
+      <p>When less than half of the meaningful content matches, Reviewkit leaves the row as a normal changed line instead of forcing intraline markup onto what is effectively new content.</p>
+    </article>
+  </section>
+</section>

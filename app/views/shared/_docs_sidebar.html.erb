@@ -1,0 +1,52 @@
+<div class="lg:hidden">
+  <details class="details-reset rounded-lg border border-slate-200 bg-white shadow-sm">
+    <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3" aria-label="Browse documentation pages">
+      <span class="text-sm font-semibold text-slate-950">Browse pages</span>
+      <span class="rounded-md border border-slate-200 px-2 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Menu</span>
+    </summary>
+
+    <div class="border-t border-slate-200 px-4 py-4">
+      <div class="space-y-5">
+        <% docs_navigation_groups.each do |group| %>
+          <section>
+            <h2 class="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-slate-400"><%= group[:title] %></h2>
+            <div class="mt-3 space-y-1">
+              <% group[:items].each do |item| %>
+                <% path = navigation_path(item) %>
+                <% active = sidebar_link_active?(item) %>
+                <%= link_to path, class: sidebar_link_classes(item), aria: { current: ("page" if active) } do %>
+                  <span class="block text-sm font-semibold"><%= item[:title] %></span>
+                  <span class="sidebar-link-summary"><%= item[:summary] %></span>
+                <% end %>
+              <% end %>
+            </div>
+          </section>
+        <% end %>
+      </div>
+    </div>
+  </details>
+</div>
+
+<aside class="docs-sidebar hidden lg:block">
+  <div class="docs-sidebar__inner" data-controller="sidebar-nav">
+    <div class="docs-sidebar__scroll">
+      <div class="space-y-6">
+        <% docs_navigation_groups.each do |group| %>
+          <section class="docs-sidebar__section">
+            <h2 class="docs-sidebar__group-title"><%= group[:title] %></h2>
+            <div class="mt-3 space-y-1">
+              <% group[:items].each do |item| %>
+                <% path = navigation_path(item) %>
+                <% active = sidebar_link_active?(item) %>
+                <%= link_to path, class: sidebar_link_classes(item), aria: { current: ("page" if active) } do %>
+                  <span class="block text-sm font-semibold"><%= item[:title] %></span>
+                  <span class="sidebar-link-summary"><%= item[:summary] %></span>
+                <% end %>
+              <% end %>
+            </div>
+          </section>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</aside>

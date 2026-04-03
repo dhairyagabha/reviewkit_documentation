@@ -1,0 +1,246 @@
+<% content_for :page_title, "Reviewkit Documentation" %>
+<% content_for :page_description, "Official documentation for Reviewkit, the Rails-native review engine for immutable diff snapshots, threaded line comments, and application-defined metadata." %>
+
+  <%
+  review_payload = <<~RUBY
+    review = Reviewkit::Reviews::Create.call(
+      title: "Checkout submission hardening",
+      description: "Pre-merge review for the guard clauses and status updates in the checkout flow.",
+      external_reference: "PR-204",
+      status: "open",
+      metadata: {
+        branch: "feature/checkout-guard",
+        base_branch: "main",
+        commit_sha: "9f3c1d2"
+      },
+      documents: [
+        {
+          path: "app/services/checkouts/submit_order.rb",
+          language: "ruby",
+          old_content: "def call(order)\\n  order.update!(submitted_at: Time.current)\\nend\\n",
+          new_content: "def call(order)\\n  return false unless order.ready_for_submission?\\n\\n  order.update!(submitted_at: Time.current, status: \\"submitted\\")\\nend\\n",
+          metadata: {
+            resource_id: "app/services/checkouts/submit_order.rb",
+            revision_id: "9f3c1d2",
+            base_revision_id: "8b21e6a"
+          }
+        }
+      ]
+    )
+  RUBY
+  %>
+
+<section class="landing-hero">
+  <div>
+    <span class="eyebrow">Rails-native code review engine</span>
+    <h1 class="landing-hero__title">Git-like diff review for Rails applications, packaged as a focused mountable engine.</h1>
+    <p class="landing-hero__lede">
+      Reviewkit gives host applications immutable review snapshots, file-by-file diff rendering, threaded comments, and flexible metadata in a Rails-only stack.
+    </p>
+
+    <div class="landing-hero__chips">
+      <span class="landing-chip">Install with <%= inline_code('gem "reviewkit"') %></span>
+      <span class="landing-chip">Turbo, Stimulus, Tailwind v4, importmap</span>
+      <%= link_to "Open Engine Demo", demo_reviews_path, class: "landing-chip landing-chip--link" %>
+    </div>
+
+    <div class="landing-hero__actions">
+      <%= link_to "Read Installation Guide", doc_path("installation"), class: "docs-button docs-button--primary" %>
+      <%= link_to "Quick Start", doc_path("quick-start"), class: "docs-button" %>
+      <%= link_to "Browse Examples", example_path("live-demo"), class: "docs-button docs-button--accent" %>
+    </div>
+
+    <dl class="metric-grid mt-6">
+      <div class="metric-card">
+        <dt>Immutable review snapshots</dt>
+        <dd>Old and new content is frozen at review creation time so line comments stay attached to the exact diff under review.</dd>
+      </div>
+      <div class="metric-card">
+        <dt>Git-like review surface</dt>
+        <dd>Browse a searchable review index, open full-width review rows, switch between split and unified views, and open line threads without leaving the page.</dd>
+      </div>
+      <div class="metric-card">
+        <dt>Host-owned workflow</dt>
+        <dd>Your application decides who can review, approve, reject, and promote changes while Reviewkit handles the review UI and persistence.</dd>
+      </div>
+    </dl>
+  </div>
+
+  <aside class="docs-panel">
+    <p class="eyebrow">What it is</p>
+    <h2 class="mt-3 text-2xl font-semibold tracking-tight text-slate-950">A review surface, not a full developer platform.</h2>
+    <div class="docs-prose mt-4">
+      <p>Reviewkit stays narrow on purpose. It gives your Rails app a durable review UI with threaded line comments and leaves orchestration, approvals, and domain rules in host code.</p>
+    </div>
+
+    <div class="home-card-list mt-5">
+      <div class="feature-card">
+        <h3>Seeded live review</h3>
+        <p><%= demo_review.documents.count %> reviewable files and <%= demo_review.open_threads_count %> open discussions are available in the live demo.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Turnkey UI</h3>
+        <p>The gem ships its own searchable review index and review screens, and it can also be embedded inside a host layout with Turbo Frames.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Generic schema</h3>
+        <p>Metadata remains JSON-based, so the same engine works for code, content, release, or CMS review flows.</p>
+      </div>
+    </div>
+  </aside>
+</section>
+
+<section class="home-section home-section--showcase">
+  <div class="home-section__heading-row">
+    <div class="section-heading">
+      <p class="eyebrow">Use Cases</p>
+      <h2>Where Reviewkit fits naturally in a Rails application.</h2>
+      <p>Reviewkit works best when your application already knows what is being reviewed and needs a durable UI for discussing, approving, and promoting those changes.</p>
+    </div>
+
+    <%= link_to "Browse Example Pages", example_path("live-demo"), class: "docs-button" %>
+  </div>
+
+  <div class="feature-grid feature-grid--showcase mt-6">
+    <article class="feature-card">
+      <h3>Code review inside a host app</h3>
+      <p>Review service objects, policies, mailers, or generated artifacts without building a bespoke diff surface from scratch.</p>
+    </article>
+    <article class="feature-card">
+      <h3>CMS and editorial approval</h3>
+      <p>Freeze before-and-after content snapshots so reviewers can comment on exact copy, HTML, or Markdown changes before publish.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Release and promotion gates</h3>
+      <p>Compare staged changes, capture reviewer decisions, and hand approvals back to your application’s deployment or publishing workflow.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Policy and legal review</h3>
+      <p>Review terms, consent text, onboarding copy, and other governed content with line comments and immutable review history.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Host-defined workflow rules</h3>
+      <p>Keep authorization, review types, approvals, and downstream actions in your app while the engine stays focused on review UX.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Embedded review surfaces</h3>
+      <p>Mount the full UI or render it inside your own layout with Turbo Frames when review belongs inside a broader operational screen.</p>
+    </article>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="section-heading">
+    <p class="eyebrow">How it fits</p>
+    <h2>Your app produces the review data. Reviewkit renders the review experience.</h2>
+    <p>Normalize whatever your application treats as a reviewable file, create a review from immutable snapshots, and hand the reviewer off to the mounted engine.</p>
+  </div>
+
+  <div class="home-grid mt-6">
+    <div class="docs-stack">
+      <%= render "shared/code_block", code: review_payload, language: "ruby", label: "Review Creation", note: "host app service object" %>
+
+      <div class="docs-panel docs-prose">
+        <h3>What your application still owns</h3>
+        <ul class="home-bullet-list">
+          <li>How source data becomes review documents and metadata.</li>
+          <li>Who can open, comment on, approve, reject, or close a review.</li>
+          <li>What happens after approval, rejection, or thread resolution.</li>
+        </ul>
+      </div>
+    </div>
+
+    <aside class="home-panel-stack">
+      <div class="docs-panel">
+        <h2>Start here</h2>
+        <div class="home-card-list mt-4">
+          <%= link_to doc_path("installation"), class: "sidebar-link" do %>
+            <span class="sidebar-link__title">Installation</span>
+            <span class="sidebar-link-summary">Mount the engine, install migrations, and wire the asset helper into your layout.</span>
+          <% end %>
+          <%= link_to doc_path("quick-start"), class: "sidebar-link" do %>
+            <span class="sidebar-link__title">Quick Start</span>
+            <span class="sidebar-link-summary">Create a review from virtual files and hand reviewers off to the mounted engine.</span>
+          <% end %>
+          <%= link_to example_path("live-demo"), class: "sidebar-link" do %>
+            <span class="sidebar-link__title">Live Demo</span>
+            <span class="sidebar-link-summary">Open the seeded review and inspect the real UI, comments, and metadata rendering.</span>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="docs-panel docs-prose">
+        <h3>Keep these nearby</h3>
+        <div class="home-guide-link-list">
+          <%= link_to "Host Integration", doc_path("host-integration"), class: "home-guide-link" %>
+          <%= link_to "Workflow Rules", doc_path("workflow-rules"), class: "home-guide-link" %>
+          <%= link_to "Embedded Frame Example", example_path("embedded-frame"), class: "home-guide-link" %>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="section-heading">
+    <p class="eyebrow">Adopter Guides</p>
+    <h2>Use these when you want to integrate Reviewkit without reading engine internals.</h2>
+    <p>The installation and quick start pages get you moving. These guides close the remaining gap between “it runs” and “we can own this confidently in production.”</p>
+  </div>
+
+  <div class="home-guide-grid mt-6">
+    <article class="docs-panel home-guide-panel">
+      <h3>Install and mount</h3>
+      <p>Get the engine running, wire the assets, and create your first seeded review fast.</p>
+      <div class="home-guide-link-list">
+        <%= link_to "Installation", doc_path("installation"), class: "home-guide-link" %>
+        <%= link_to "Quick Start", doc_path("quick-start"), class: "home-guide-link" %>
+      </div>
+    </article>
+
+    <article class="docs-panel home-guide-panel">
+      <h3>Integrate it into your app</h3>
+      <p>See the full host-app flow, from review creation to mounted screens and embedded frames.</p>
+      <div class="home-guide-link-list">
+        <%= link_to "Host Integration", doc_path("host-integration"), class: "home-guide-link" %>
+        <%= link_to "Embedded Frame Example", example_path("embedded-frame"), class: "home-guide-link" %>
+      </div>
+    </article>
+
+    <article class="docs-panel home-guide-panel">
+      <h3>Extend behavior safely</h3>
+      <p>Use the supported controller and model extension points for custom attributes and application rules.</p>
+      <div class="home-guide-link-list">
+        <%= link_to "Extension Cookbook", doc_path("extension-cookbook"), class: "home-guide-link" %>
+        <%= link_to "Generators", doc_path("generators"), class: "home-guide-link" %>
+      </div>
+    </article>
+
+    <article class="docs-panel home-guide-panel">
+      <h3>Understand the workflow</h3>
+      <p>Review status transitions, approval rules, outdated threads, and the notifications your app can observe.</p>
+      <div class="home-guide-link-list">
+        <%= link_to "Workflow Rules", doc_path("workflow-rules"), class: "home-guide-link" %>
+        <%= link_to "Notifications", doc_path("notifications-reference"), class: "home-guide-link" %>
+      </div>
+    </article>
+
+    <article class="docs-panel home-guide-panel">
+      <h3>Review more than code</h3>
+      <p>Use metadata-driven review payloads for CMS, editorial, release, and other content-heavy workflows.</p>
+      <div class="home-guide-link-list">
+        <%= link_to "Metadata Patterns", doc_path("metadata-patterns"), class: "home-guide-link" %>
+        <%= link_to "CMS Workflow", doc_path("cms-workflow"), class: "home-guide-link" %>
+      </div>
+    </article>
+
+    <article class="docs-panel home-guide-panel">
+      <h3>Debug and verify</h3>
+      <p>Keep the engine understandable in production with the API surface, live demo, and troubleshooting guide.</p>
+      <div class="home-guide-link-list">
+        <%= link_to "API Reference", doc_path("api-reference"), class: "home-guide-link" %>
+        <%= link_to "Troubleshooting", doc_path("troubleshooting"), class: "home-guide-link" %>
+      </div>
+    </article>
+  </div>
+</section>

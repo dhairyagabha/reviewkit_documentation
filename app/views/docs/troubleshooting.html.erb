@@ -1,0 +1,70 @@
+<%
+current_context = <<~RUBY
+  Reviewkit::Current.set(actor: user, source: "BulkApprovalJob") do
+    review.approve!
+  end
+RUBY
+
+erb_output = lambda do |code|
+  "<" + "%= #{code} " + "%" + ">"
+end
+
+layout_fix = [
+  "<head>",
+  "  #{erb_output.call('csrf_meta_tags')}",
+  "  #{erb_output.call('csp_meta_tag')}",
+  %(  #{erb_output.call('stylesheet_link_tag :app, "data-turbo-track": "reload"')}),
+  "  #{erb_output.call('javascript_importmap_tags')}",
+  "  #{erb_output.call('reviewkit_assets')}",
+  "</head>"
+].join("\n")
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Troubleshooting",
+    title: "Solve the common setup and integration problems without opening the source",
+    description: "Most fresh-adopter problems come from layout wiring, missing host attributes, authorization assumptions, or approval guards. These are the fast fixes." %>
+
+  <article class="docs-panel docs-prose">
+    <h2>The review page loads, but it looks unstyled</h2>
+    <p>If you are using a host layout, keep <%= inline_code("javascript_importmap_tags") %> in the layout and render <%= inline_code("reviewkit_assets") %>. The engine’s default layout already does this for you.</p>
+    <%= render "shared/code_block", code: layout_fix, language: "erb", label: "Host Layout Asset Wiring" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>The embedded Turbo Frame does not render the full page shell</h2>
+    <p>That is expected. Frame requests intentionally skip the outer layout so Reviewkit can embed inside host pages. Use the mounted full-page route when you want the standalone review layout instead of a frame response.</p>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Custom attributes are not saving</h2>
+    <p>Adding a field like <%= inline_code("review_type") %> requires four pieces:</p>
+    <p>1. a host migration for the database column</p>
+    <p>2. a generated model concern for validations and callbacks</p>
+    <p>3. a generated controller concern that permits the attribute</p>
+    <p>4. a view override if the default UI should expose that field in forms</p>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Approval or closing fails even though the review looks ready</h2>
+    <p>Reviewkit blocks <%= inline_code("approve!") %> and <%= inline_code("close!") %> while any thread is still open. Resolve or mark outdated the remaining discussions first.</p>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Notifications are missing actor or source information</h2>
+    <p>When the mutation happens outside controller flow, wrap it with <%= inline_code("Reviewkit::Current.set") %> so notifications and model callbacks receive the right context.</p>
+    <%= render "shared/code_block", code: current_context, language: "ruby", label: "Current Context in Background Work" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Authorization behaves differently for HTML and Turbo</h2>
+    <p>That is by design. HTML requests redirect back with an alert when authorization fails. Turbo Stream actions return <%= inline_code("403 Forbidden") %>. If your host app wants different behavior, keep the policy logic in <%= inline_code("config.authorize_action") %> and handle the surrounding UX in the host layout or calling page.</p>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Engine specs fail on a fresh clone</h2>
+    <p>The engine uses a dummy host app for verification. Prepare it before running specs:</p>
+    <%= render "shared/code_block", code: "bundle exec bin/rails app:db:prepare", language: "bash", label: "Prepare the Dummy App" %>
+  </article>
+</section>

@@ -1,0 +1,137 @@
+<%
+subscription_example = <<~RUBY
+  ActiveSupport::Notifications.subscribe("reviewkit.review.status_changed") do |name, started, finished, id, payload|
+    review = payload.fetch(:record)
+    actor = payload[:actor]
+
+    AuditLog.create!(
+      event_name: name,
+      review_id: review.id,
+      actor_id: actor&.id,
+      from_status: payload[:from],
+      to_status: payload[:to],
+      source: payload[:source]
+    )
+  end
+RUBY
+
+status_payload = <<~RUBY
+  {
+    actor: Current.user,
+    controller: #<Reviewkit::ReviewsController ...>,
+    record: #<Reviewkit::Review id: 42 ...>,
+    source: "Reviewkit::ReviewsController",
+    from: "open",
+    to: "approved"
+  }
+RUBY
+
+background_job = <<~RUBY
+  Reviewkit::Current.set(actor: user, source: "ReviewApprovalJob") do
+    review.approve!
+  end
+RUBY
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Notifications",
+    title: "Observe lifecycle events without coupling workflow to the engine",
+    description: "Reviewkit emits ActiveSupport::Notifications for review, thread, and comment lifecycle changes. Use them for auditing, metrics, and side effects that should stay observational." %>
+
+  <article class="docs-panel docs-prose">
+    <h2>Subscribe with normal Rails instrumentation</h2>
+    <p>Notifications are emitted after commits. They are ideal for analytics, audit logs, or asynchronous follow-up work that should not be the engine’s responsibility.</p>
+    <%= render "shared/code_block", code: subscription_example, language: "ruby", label: "Notification Subscriber" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Shared payload keys</h2>
+    <p>Every emitted event carries the same core payload shape when the values are available.</p>
+    <%= render "shared/code_block", code: status_payload, language: "ruby", label: "Status Change Payload" %>
+    <p><%= inline_code("actor") %> comes from <%= inline_code("Reviewkit::Current.actor") %>, <%= inline_code("controller") %> comes from controller flow when present, <%= inline_code("record") %> is the actual Active Record instance, and <%= inline_code("source") %> describes where the change originated.</p>
+  </article>
+
+  <section class="api-section">
+    <header class="api-section__header">
+      <p class="api-section__eyebrow">Review Events</p>
+      <h2>Review lifecycle notifications</h2>
+      <p>Reviews emit create, update, destroy, and status events.</p>
+    </header>
+
+    <div class="api-list">
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.review.created") %></h3>
+        <p>Emitted after a review record is created.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.review.updated") %></h3>
+        <p>Emitted after any review update, including edits to title or description.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.review.destroyed") %></h3>
+        <p>Emitted after a review is deleted.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.review.status_changed") %></h3>
+        <p>Emitted after a review status transition and includes <%= inline_code("from") %> and <%= inline_code("to") %>.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="api-section">
+    <header class="api-section__header">
+      <p class="api-section__eyebrow">Thread Events</p>
+      <h2>Thread lifecycle notifications</h2>
+      <p>Threads emit the same lifecycle events, plus status transitions such as resolved and outdated.</p>
+    </header>
+
+    <div class="api-list">
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.review_thread.created") %></h3>
+        <p>Emitted after a line thread is created.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.review_thread.updated") %></h3>
+        <p>Emitted after thread metadata or the starter comment is updated.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.review_thread.destroyed") %></h3>
+        <p>Emitted after the entire thread is deleted.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.review_thread.status_changed") %></h3>
+        <p>Emitted after transitions such as <%= inline_code("open -> resolved") %>, <%= inline_code("resolved -> open") %>, or <%= inline_code("open -> outdated") %>.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="api-section">
+    <header class="api-section__header">
+      <p class="api-section__eyebrow">Comment Events</p>
+      <h2>Comment lifecycle notifications</h2>
+      <p>Comments emit create, update, and destroy events.</p>
+    </header>
+
+    <div class="api-list">
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.comment.created") %></h3>
+        <p>Emitted after a comment or reply is created.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.comment.updated") %></h3>
+        <p>Emitted after a comment body changes.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.comment.destroyed") %></h3>
+        <p>Emitted after a comment is deleted. If the last comment in a thread is deleted, the thread itself is destroyed too, so the matching thread event will also fire.</p>
+      </article>
+    </div>
+  </section>
+
+  <article class="docs-panel docs-prose">
+    <h2>Set actor context outside controllers</h2>
+    <p>When background jobs or service objects change reviews, threads, or comments, wrap the mutation in <%= inline_code("Reviewkit::Current.set") %> so the notification payload still includes a meaningful actor and source.</p>
+    <%= render "shared/code_block", code: background_job, language: "ruby", label: "Current Context Outside Controller Flow" %>
+  </article>
+</section>

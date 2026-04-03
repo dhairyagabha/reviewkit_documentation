@@ -1,0 +1,114 @@
+<%
+cms_review = <<~RUBY
+  review = Reviewkit::Reviews::Create.call(
+    title: "Homepage refresh",
+    description: "Editorial review for the spring homepage campaign before staging promotion.",
+    creator: current_editor,
+    external_reference: "CMS-4821",
+    status: "open",
+    review_attributes: {
+      review_type: "cms"
+    },
+    metadata: {
+      entry_id: "homepage",
+      locale: "en-US",
+      source_environment: "draft",
+      target_environment: "production",
+      release_window: "2026-04-15"
+    },
+    documents: [
+      {
+        path: "entries/homepage/en-US/hero_headline.txt",
+        language: "plaintext",
+        old_content: "Plan your next trip with confidence.\\n",
+        new_content: "Plan your spring escape with confidence.\\n",
+        metadata: {
+          entry_id: "homepage",
+          field_id: "hero_headline",
+          content_type: "landing_page",
+          revision_id: "cms_rev_9182",
+          base_revision_id: "cms_rev_9158"
+        }
+      },
+      {
+        path: "entries/homepage/en-US/body.md",
+        language: "markdown",
+        old_content: "## Why travelers book with us\\n\\nFlexible changes and 24/7 support.\\n",
+        new_content: "## Why spring travelers book with us\\n\\nFlexible changes, price alerts, and 24/7 support.\\n",
+        metadata: {
+          entry_id: "homepage",
+          field_id: "body",
+          content_type: "landing_page",
+          revision_id: "cms_rev_9182",
+          base_revision_id: "cms_rev_9158"
+        }
+      }
+    ]
+  )
+RUBY
+
+review_extension = <<~RUBY
+  module Reviewkit
+    module ReviewExtension
+      extend ActiveSupport::Concern
+
+      included do
+        after_update :queue_cms_promotion, if: :saved_change_to_status?
+      end
+
+      private
+
+      def queue_cms_promotion
+        return unless approved?
+        return unless review_type == "cms"
+
+        CmsPromotionService.queue!(
+          review_id: id,
+          target_environment: metadata["target_environment"]
+        )
+      end
+    end
+  end
+RUBY
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "CMS Workflow",
+    title: "Review content changes before they are promoted",
+    description: "Reviewkit works well for CMS and editorial teams because text, Markdown, HTML, and template fragments can all be turned into immutable review documents." %>
+
+  <article class="docs-panel docs-prose">
+    <h2>Why it fits content review</h2>
+    <p>Reviewkit does not care whether a document came from a Git repo, a CMS entry, a page builder, or an internal publishing system. If your application can provide stable <%= inline_code("old_content") %> and <%= inline_code("new_content") %> strings, the engine can render the exact diff and preserve comments against that snapshot.</p>
+    <p>That makes it especially useful for editorial approval flows where reviewers need to see exactly which headline, body paragraph, HTML block, or CTA changed before content is promoted to staging or production.</p>
+  </article>
+
+  <%= render "shared/code_block", code: cms_review, language: "ruby", label: "CMS Review Creation", note: "host app service object" %>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>One document per field or block</h3>
+      <p>Map each field or renderable content block to a Reviewkit document so reviewers can comment on the precise body copy, HTML fragment, or localized string that changed.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Metadata carries the publishing context</h3>
+      <p>Use review and document metadata for entry IDs, locales, content types, revisions, environments, and release windows without changing the engine schema.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Promotion stays in the host app</h3>
+      <p>After approval, your CMS layer still decides whether to publish immediately, queue a release job, create a scheduled publish, or open a second review step.</p>
+    </article>
+  </section>
+
+  <article class="docs-panel docs-prose">
+    <h2>How promotion typically works</h2>
+    <p>A common pattern is to create a review whenever an editor submits a draft for approval, let reviewers comment on the exact changed content, then let the generated review model concern queue a promotion job when the review reaches <%= inline_code("approved") %>.</p>
+    <%= render "shared/code_block", code: review_extension, language: "ruby", label: "Host Review Callback" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>What reviewers actually see</h2>
+    <p>The engine renders plaintext, Markdown, HTML, ERB, JSON, or any other text-like content as a normal diff. For CMS teams that means reviewers can see wording changes, structural markup edits, and localized copy updates without comparing raw database records or form submissions.</p>
+  </article>
+</section>

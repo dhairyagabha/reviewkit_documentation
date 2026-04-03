@@ -1,0 +1,152 @@
+<%
+host_migration = <<~RUBY
+  class AddReviewTypeToReviewkitReviews < ActiveRecord::Migration[8.1]
+    def change
+      add_column :reviewkit_reviews, :review_type, :string
+      add_index :reviewkit_reviews, :review_type
+    end
+  end
+RUBY
+
+review_extension = <<~RUBY
+  module Reviewkit
+    module ReviewExtension
+      extend ActiveSupport::Concern
+
+      included do
+        validates :review_type, presence: true
+        scope :for_review_type, ->(value) { where(review_type: value) }
+
+        after_update :enqueue_release_workflow, if: :saved_change_to_status?
+      end
+
+      private
+
+      def enqueue_release_workflow
+        HostReviewWorkflowJob.perform_later(id) if approved?
+      end
+    end
+  end
+RUBY
+
+controller_extension = <<~RUBY
+  module Reviewkit
+    module ReviewsControllerExtension
+      protected
+
+      def permitted_review_attributes
+        super + %i[review_type]
+      end
+
+      def reviews_scope
+        super.where(metadata: { account_id: Current.account.id })
+      end
+    end
+  end
+RUBY
+
+service_example = <<~RUBY
+  review = Reviewkit::Reviews::Create.call(
+    title: "Checkout submission hardening",
+    description: "Review the release safety changes before promotion.",
+    creator: Current.user,
+    status: "open",
+    metadata: {
+      account_id: Current.account.id,
+      branch: "feature/checkout-guard",
+      base_branch: "main"
+    },
+    review_attributes: {
+      review_type: "release"
+    },
+    documents: [
+      {
+        path: "app/services/checkouts/submit_order.rb",
+        language: "ruby",
+        old_content: old_source,
+        new_content: new_source,
+        metadata: {
+          resource_id: "submit_order",
+          revision_id: "9f3c1d2",
+          base_revision_id: "8b21e6a"
+        }
+      }
+    ]
+  )
+RUBY
+
+erb_output = lambda do |code|
+  "<" + "%= #{code} " + "%" + ">"
+end
+
+erb_directive = lambda do |code|
+  "<" + "% #{code} " + "%" + ">"
+end
+
+view_override = [
+  erb_output.call('form_with model: review, url: reviewkit.review_path(review), method: :patch do |form|'),
+  "  #{erb_output.call('form.label :title')}",
+  "  #{erb_output.call('form.text_field :title')}",
+  "",
+  "  #{erb_output.call('form.label :description')}",
+  "  #{erb_output.call('form.text_area :description')}",
+  "",
+  "  #{erb_output.call('form.label :review_type')}",
+  "  #{erb_output.call('form.select :review_type, options_for_select(%w[code cms release], review.review_type)')}",
+  "",
+  "  #{erb_output.call('form.submit \"Save review\"')}",
+  erb_directive.call("end")
+].join("\n")
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Host Integration",
+    title: "Wire Reviewkit into a host app without reading the engine internals",
+    description: "The clean integration story is: add your host-specific columns, extend the engine through generated concerns, normalize review documents, and send reviewers to the mounted UI." %>
+
+  <article class="docs-panel docs-prose">
+    <h2>1. Add host-owned fields with normal Rails migrations</h2>
+    <p>Reviewkit keeps its own schema generic. When your host app needs a field like <%= inline_code("review_type") %>, add it to the engine table from the host app and then teach the generated concerns how to use it.</p>
+    <%= render "shared/code_block", code: host_migration, language: "ruby", label: "Host Migration" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>2. Put workflow logic in the generated model concern</h2>
+    <p>Run <%= inline_code("bin/rails generate reviewkit:models") %> once, then use the generated concern for validations, scopes, and ordinary Active Record callbacks. This is the supported place for app-specific workflow decisions.</p>
+    <%= render "shared/code_block", code: review_extension, language: "ruby", label: "app/models/concerns/reviewkit/review_extension.rb" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>3. Permit host fields through the generated controller concern</h2>
+    <p>Run <%= inline_code("bin/rails generate reviewkit:controllers") %> and override the protected extension points instead of replacing engine controllers. The most common override is <%= inline_code("permitted_review_attributes") %>.</p>
+    <%= render "shared/code_block", code: controller_extension, language: "ruby", label: "app/controllers/concerns/reviewkit/reviews_controller_extension.rb" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>4. Copy views only when you need more form fields</h2>
+    <p>If your host app needs the review edit form to expose new attributes, run <%= inline_code("bin/rails generate reviewkit:views") %> and update the copied partials in the host app. That keeps the default engine UI turnkey for simple installs while still making customization straightforward.</p>
+    <%= render "shared/code_block", code: view_override, language: "erb", label: "Host View Override" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>5. Create immutable reviews from your own normalized source</h2>
+    <p>The engine never fetches Git diffs, CMS records, or proprietary domain objects itself. Your host app turns those into immutable documents and calls the creation service in one transaction.</p>
+    <%= render "shared/code_block", code: service_example, language: "ruby", label: "Review Creation Service" %>
+  </article>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>What the host app owns</h3>
+      <p>Domain fetching, diff normalization, custom columns, review orchestration, and promotion rules stay outside the engine.</p>
+    </article>
+    <article class="feature-card">
+      <h3>What the engine owns</h3>
+      <p>Review persistence, diff rendering, threaded comments, Turbo interactions, and the mounted review UI stay inside Reviewkit.</p>
+    </article>
+    <article class="feature-card">
+      <h3>When to create a new review</h3>
+      <p>Create a fresh review whenever the underlying source changed enough that old line comments should not stay attached to the same snapshot.</p>
+    </article>
+  </section>
+</section>

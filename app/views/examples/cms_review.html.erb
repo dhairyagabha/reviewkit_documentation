@@ -1,0 +1,82 @@
+<%
+cms_payload = JSON.pretty_generate(
+  {
+    review: {
+      title: "Homepage refresh",
+      description: "Editorial review for the spring homepage campaign before staging promotion.",
+      external_reference: "CMS-4821",
+      status: "open",
+      metadata: {
+        entry_id: "homepage",
+        locale: "en-US",
+        source_environment: "draft",
+        target_environment: "production",
+        release_window: "2026-04-15"
+      }
+    },
+    documents: [
+      {
+        path: "entries/homepage/en-US/hero_headline.txt",
+        language: "plaintext",
+        metadata: {
+          entry_id: "homepage",
+          field_id: "hero_headline",
+          content_type: "landing_page",
+          revision_id: "cms_rev_9182",
+          base_revision_id: "cms_rev_9158"
+        }
+      },
+      {
+        path: "entries/homepage/en-US/body.md",
+        language: "markdown",
+        metadata: {
+          entry_id: "homepage",
+          field_id: "body",
+          content_type: "landing_page",
+          revision_id: "cms_rev_9182",
+          base_revision_id: "cms_rev_9158"
+        }
+      },
+      {
+        path: "entries/homepage/en-US/cta_fragment.html",
+        language: "html",
+        metadata: {
+          entry_id: "homepage",
+          field_id: "cta_fragment",
+          content_type: "landing_page",
+          revision_id: "cms_rev_9182",
+          base_revision_id: "cms_rev_9158"
+        }
+      }
+    ]
+  }
+) + "\n" %>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "CMS Review",
+    title: "A content-review payload for a CMS workflow",
+    description: "This example shows how a CMS can turn entries and fields into immutable Reviewkit documents so editorial teams can review exactly what is changing before promotion." %>
+
+  <%= render "shared/code_block", code: cms_payload, language: "json", label: "CMS Review Payload" %>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Content blocks become paths</h3>
+      <p>Using paths like <%= inline_code("entries/homepage/en-US/body.md") %> keeps navigation familiar while still reflecting how your CMS structures entries, fields, and locales.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Rich text is still reviewable</h3>
+      <p>Markdown, HTML, and plaintext all work well because the engine only needs the before and after text snapshot to render the diff and persist comments.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Promotion stays explicit</h3>
+      <p>Once approved, the host app can use the review metadata to publish the exact entry revision to staging or production instead of relying on reviewers to translate comments back into CMS state manually.</p>
+    </article>
+  </section>
+
+  <article class="docs-panel docs-prose">
+    <h2>Good fits for this pattern</h2>
+    <p>This works especially well for editorial platforms, marketing sites, landing-page builders, CMS-backed help centers, legal copy approval, and localized content review where teams need a durable audit trail of what changed.</p>
+  </article>
+</section>

@@ -1,0 +1,22 @@
+{
+  "name": "Reviewkit Documentation",
+  "short_name": "Reviewkit",
+  "description": "Official documentation for Reviewkit, the Rails-native review engine for immutable diff snapshots and threaded line comments.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fb",
+  "theme_color": "#111827",
+  "icons": [
+    {
+      "src": "/brand/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

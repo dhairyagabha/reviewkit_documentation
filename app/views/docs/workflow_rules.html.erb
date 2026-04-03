@@ -1,0 +1,90 @@
+<%
+workflow_example = <<~RUBY
+  review.approve!       # raises if open threads remain
+  review.reject!        # no open-thread guard
+  review.close!         # raises if open threads remain
+
+  thread.resolve!       # sets resolved_at and resolved_by from Reviewkit::Current.actor
+  thread.reopen!        # clears resolved_at and resolved_by
+  thread.mark_outdated! # clears resolved fields and marks the thread outdated
+RUBY
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Workflow Rules",
+    title: "Understand the status transitions and guards Reviewkit already enforces",
+    description: "Reviewkit intentionally keeps workflow light, but it does enforce a few important rules around approval, closing, and thread resolution so the review UI behaves predictably." %>
+
+  <article class="docs-panel docs-prose">
+    <h2>Review statuses</h2>
+    <p>Reviews move through <%= inline_code("draft") %>, <%= inline_code("open") %>, <%= inline_code("approved") %>, <%= inline_code("rejected") %>, and <%= inline_code("closed") %>. The engine exposes helper methods for the most common transitions.</p>
+    <%= render "shared/code_block", code: workflow_example, language: "ruby", label: "Review and Thread Transition Helpers" %>
+  </article>
+
+  <section class="api-section">
+    <header class="api-section__header">
+      <p class="api-section__eyebrow">Review Rules</p>
+      <h2>What happens when a review changes state</h2>
+      <p>These rules are built into the model and apply regardless of whether the change comes from the UI, a job, or a service object.</p>
+    </header>
+
+    <div class="api-list">
+      <article class="api-list__item">
+        <h3><%= inline_code("approve!") %></h3>
+        <p>Transitions the review to <%= inline_code("approved") %>. Raises <%= inline_code("ActiveRecord::RecordInvalid") %> if any thread is still open.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("reject!") %></h3>
+        <p>Transitions the review to <%= inline_code("rejected") %>. This does not require all threads to be resolved first.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("close!") %></h3>
+        <p>Transitions the review to <%= inline_code("closed") %>. Like approval, this is blocked while open threads remain.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="api-section">
+    <header class="api-section__header">
+      <p class="api-section__eyebrow">Thread Rules</p>
+      <h2>How thread state behaves</h2>
+      <p>Threads stay anchored to a document, line code, and side-specific line number. Their statuses are intentionally simple.</p>
+    </header>
+
+    <div class="api-list">
+      <article class="api-list__item">
+        <h3><%= inline_code("resolve!") %></h3>
+        <p>Moves the thread to <%= inline_code("resolved") %>, records <%= inline_code("resolved_at") %>, and stores <%= inline_code("resolved_by") %> from <%= inline_code("Reviewkit::Current.actor") %>.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("reopen!") %></h3>
+        <p>Moves the thread back to <%= inline_code("open") %> and clears the resolution metadata.</p>
+      </article>
+      <article class="api-list__item">
+        <h3><%= inline_code("mark_outdated!") %></h3>
+        <p>Moves the thread to <%= inline_code("outdated") %> and clears the resolution metadata. This is useful when the discussion no longer maps cleanly to the active review context.</p>
+      </article>
+    </div>
+  </section>
+
+  <article class="docs-panel docs-prose">
+    <h2>Validation rules that matter in practice</h2>
+    <p>Thread anchors must match the selected side: an <%= inline_code("old") %> thread needs <%= inline_code("old_line") %>, and a <%= inline_code("new") %> thread needs <%= inline_code("new_line") %>. Threads must also belong to the same review as their document. Review, thread, and comment metadata must be hash-like so the engine can safely stringify keys before persistence.</p>
+  </article>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>What the engine does not enforce</h3>
+      <p>Reviewer assignment, required approval counts, merge semantics, release orchestration, and domain-specific status machines stay in the host app.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Where to add host rules</h3>
+      <p>Use generated model concerns for validations and callbacks, generated controller concerns for flow changes, and notifications for observational side effects.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Why the open-thread guard matters</h3>
+      <p>It keeps approvals and final closure honest by making sure unresolved discussion cannot be silently skipped in the default UI.</p>
+    </article>
+  </section>
+</section>

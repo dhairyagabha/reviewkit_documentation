@@ -1,0 +1,103 @@
+<%
+review_type_controller = <<~RUBY
+  module Reviewkit
+    module ReviewsControllerExtension
+      protected
+
+      def permitted_review_attributes
+        super + %i[review_type]
+      end
+    end
+  end
+RUBY
+
+scope_override = <<~RUBY
+  module Reviewkit
+    module ReviewsControllerExtension
+      protected
+
+      def reviews_scope
+        super.where(metadata: { account_id: Current.account.id })
+      end
+
+      def review_scope
+        super.where(metadata: { account_id: Current.account.id })
+      end
+    end
+  end
+RUBY
+
+thread_extension = <<~RUBY
+  module Reviewkit
+    module ReviewThreadsControllerExtension
+      protected
+
+      def permitted_review_thread_attributes
+        super + %i[source_revision_id]
+      end
+    end
+  end
+RUBY
+
+redirect_override = <<~'RUBY'
+  module Reviewkit
+    module ReviewsControllerExtension
+      protected
+
+      def review_redirect_path(review)
+        main_app.release_review_path(review)
+      end
+
+      def review_transition_failure_message(review)
+        "#{super} Resolve unresolved editorial comments before approval."
+      end
+    end
+  end
+RUBY
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Extension Cookbook",
+    title: "Customize Reviewkit through the supported Rails-native extension points",
+    description: "Use the generated concerns and protected controller methods instead of monkey patches or engine forks. These are the most common patterns new adopters ask for." %>
+
+  <article class="docs-panel docs-prose">
+    <h2>Add a host attribute like <%= inline_code("review_type") %></h2>
+    <p>After adding the database column from the host app, permit it through the generated review controller concern.</p>
+    <%= render "shared/code_block", code: review_type_controller, language: "ruby", label: "Permit Extra Review Attributes" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Scope review visibility to the current tenant or account</h2>
+    <p>Use <%= inline_code("reviews_scope") %> for the index and <%= inline_code("review_scope") %> for record lookup. This is the clean place to enforce account isolation and add eager loading.</p>
+    <%= render "shared/code_block", code: scope_override, language: "ruby", label: "Scoped Review Access" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Permit extra thread or comment attributes</h2>
+    <p>If you want to persist host-side context directly on threads or comments, extend the matching generated controller concern. Thread and comment metadata are still often enough, but explicit columns are supported when your host app needs them.</p>
+    <%= render "shared/code_block", code: thread_extension, language: "ruby", label: "Permit Extra Thread Attributes" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Customize redirects and failure copy</h2>
+    <p>The reviews controller exposes protected path and message helpers so the host app can keep the engine embedded inside a broader workflow without replacing the controller.</p>
+    <%= render "shared/code_block", code: redirect_override, language: "ruby", label: "Redirect and Message Overrides" %>
+  </article>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Use controllers for params and flow</h3>
+      <p>Protected controller methods are the right place for permitted attributes, scopes, redirects, and failure messages.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Use model concerns for workflow</h3>
+      <p>Generated model concerns are the right place for validations, scopes, and callbacks such as <%= inline_code("after_update") %> or <%= inline_code("after_commit") %>.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Use view copies sparingly</h3>
+      <p>Run <%= inline_code("bin/rails generate reviewkit:views") %> only when the default form or markup needs to expose new host-specific fields.</p>
+    </article>
+  </section>
+</section>

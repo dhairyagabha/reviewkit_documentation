@@ -1,0 +1,67 @@
+<%
+gemfile_snippet = <<~RUBY
+  gem "reviewkit"
+RUBY
+
+erb_output = lambda do |code|
+  "<" + "%= #{code} " + "%" + ">"
+end
+
+install_commands = <<~BASH
+  bundle install
+  bin/rails generate reviewkit:install
+  bin/rails db:migrate
+BASH
+
+layout_snippet = [
+  "<head>",
+  "  #{erb_output.call("csrf_meta_tags")}",
+  "  #{erb_output.call("csp_meta_tag")}",
+  %(  #{erb_output.call('stylesheet_link_tag :app, "data-turbo-track": "reload"')}),
+  "  #{erb_output.call("javascript_importmap_tags")}",
+  "  #{erb_output.call("reviewkit_assets")}",
+  "</head>"
+].join("\n")
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Installation",
+    title: "Mount Reviewkit inside a host application",
+    description: "Reviewkit installs like a normal Rails engine. The generator prepares the initializer, installs migrations, and adds importmap support when the host application does not already have it." %>
+
+  <article class="docs-panel docs-prose">
+    <h2>Add the gem</h2>
+    <p>Reviewkit is a reusable review surface. Your host application owns review orchestration and domain logic; the engine owns rendering and persistence for reviews, documents, threads, and comments.</p>
+    <%= render "shared/code_block", code: gemfile_snippet, language: "ruby", label: "Gemfile" %>
+
+    <h2>Install and migrate</h2>
+    <p>The install generator copies a starter initializer, mounts the engine unless you disable that behavior, installs migrations, and creates a minimal <%= inline_code("config/importmap.rb") %> when the host application does not already have one. The generated initializer also includes conservative intraline diff limits so the engine falls back to normal changed rows before very large reviews become expensive.</p>
+    <%= render "shared/code_block", code: install_commands, language: "bash", label: "Setup Commands" %>
+  </article>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Default mount path</h3>
+      <p>The installer mounts Reviewkit at <%= inline_code("/reviewkit") %> by default. Pass <%= inline_code("--mount-path=/reviews") %> when you want a different URL.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Host-owned routing</h3>
+      <p>Use <%= inline_code("--mount=false") %> when your application wants to mount the engine manually or conditionally.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Migrations</h3>
+      <p>The generator installs review, document, thread, and comment tables so the engine’s persistence model is ready immediately.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Importmap safety net</h3>
+      <p>If the host app is missing <%= inline_code("config/importmap.rb") %>, the generator creates the smallest possible starting file.</p>
+    </article>
+  </section>
+
+  <article class="docs-panel docs-prose">
+    <h2>Hotwire assets in custom layouts</h2>
+    <p>The engine ships a Tailwind stylesheet and an importmap entrypoint at <%= inline_code("reviewkit/application") %>. The default engine layout includes those assets for you. If you supply a custom layout through <%= inline_code("Reviewkit.configure") %>, keep the host layout’s <%= inline_code("javascript_importmap_tags") %> call and include <%= inline_code("reviewkit_assets") %> where you want the engine assets loaded.</p>
+    <%= render "shared/code_block", code: layout_snippet, language: "erb", label: "Custom Layout Integration" %>
+  </article>
+</section>

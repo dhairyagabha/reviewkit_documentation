@@ -1,0 +1,56 @@
+<footer class="site-footer">
+  <% documentation_path = main_app.doc_path("installation") %>
+  <% examples_path = main_app.example_path("live-demo") %>
+
+  <div class="site-footer__inner">
+    <div class="site-footer__grid">
+      <div class="site-footer__lead">
+        <div class="site-footer__brand">
+          <%= image_tag site_brand_lockup_path, alt: "Reviewkit", class: "site-footer__logo" %>
+          <span class="site-footer__name">reviewkit</span>
+        </div>
+
+        <p class="site-footer__lede">A Rails-native engine for Git-like diff review inside host applications.</p>
+
+        <p class="site-footer__copy">
+          The documentation site is built with Rails and Hotwire to show how <%= inline_code("reviewkit") %> behaves in a real host app, with mounted review pages, embedded frames, searchable review indexes, and application-owned workflow rules.
+        </p>
+
+        <div class="site-footer__actions">
+          <%= link_to "View on RubyGems", project_rubygems_url, target: "_blank", rel: "noreferrer", class: "docs-button docs-button--accent" %>
+          <%= link_to "View on GitHub", project_source_url, target: "_blank", rel: "noreferrer", class: "docs-button" %>
+        </div>
+      </div>
+
+      <div class="site-footer__links">
+        <div>
+          <h3>Documentation</h3>
+          <%= link_to "Installation", documentation_path %>
+          <%= link_to "Quick Start", main_app.doc_path("quick-start") %>
+          <%= link_to "Configuration", main_app.doc_path("configuration") %>
+          <%= link_to "API Reference", main_app.doc_path("api-reference") %>
+        </div>
+
+        <div>
+          <h3>Reference Examples</h3>
+          <%= link_to "Live Demo", examples_path %>
+          <%= link_to "Embedded Frame", main_app.example_path("embedded-frame") %>
+          <%= link_to "CMS Review", main_app.example_path("cms-review") %>
+          <%= link_to "Custom Layout", main_app.example_path("custom-layout") %>
+        </div>
+
+        <div>
+          <h3>Why teams use it</h3>
+          <p>Freeze review snapshots so line comments stay attached to the exact content under review.</p>
+          <p>Keep authorization, approvals, and downstream workflow rules in the host application.</p>
+          <p>Use the same engine surface for code review, editorial review, and release promotion flows.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="site-footer__meta">
+      <p>Reviewkit documentation for the Ruby gem, built as a standalone Rails application.</p>
+      <p>Designed to show the package the way a Rails application developer would actually integrate it.</p>
+    </div>
+  </div>
+</footer>

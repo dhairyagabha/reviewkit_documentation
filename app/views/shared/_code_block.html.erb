@@ -1,0 +1,29 @@
+<div
+  class="code-shell"
+  data-controller="clipboard"
+  data-clipboard-text-value="<%= code %>">
+  <div class="code-shell__header">
+    <div class="code-shell__meta">
+      <span><%= local_assigns[:label] || language.to_s %></span>
+      <% if local_assigns[:note].present? %>
+        <span class="code-shell__note"><%= note %></span>
+      <% end %>
+    </div>
+
+    <div class="code-shell__actions">
+      <span class="sr-only" aria-live="polite" data-clipboard-target="status"></span>
+      <button
+        type="button"
+        class="code-shell__button"
+        data-action="clipboard#copy"
+        data-clipboard-target="button"
+        aria-label="Copy <%= local_assigns[:label] || language.to_s %> code block">
+        Copy
+      </button>
+    </div>
+  </div>
+
+  <div class="code-shell__body">
+    <%= highlighted_code(code, language) %>
+  </div>
+</div>

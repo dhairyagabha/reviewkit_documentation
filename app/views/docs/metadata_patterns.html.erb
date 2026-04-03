@@ -1,0 +1,56 @@
+<%
+metadata_payload = <<~RUBY
+  review.metadata = {
+    pull_request: "PR-204",
+    branch: "feature/checkout-guard",
+    base_branch: "main"
+  }
+
+  document.metadata = {
+    resource_id: "app/services/checkouts/submit_order.rb",
+    resource_type: "ruby_file",
+    revision_id: "9f3c1d2",
+    base_revision_id: "8b21e6a",
+    file_role: "service"
+  }
+
+  thread.metadata = {
+    resource_id: "app/services/checkouts/submit_order.rb",
+    revision_id: "9f3c1d2",
+    side: "new"
+  }
+RUBY
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Metadata Patterns",
+    title: "Model review context without changing the schema",
+    description: "Reviewkit is intentionally generic, but it still supports file identifiers, revision data, pull request context, and workflow state because every core record exposes JSON metadata." %>
+
+  <article class="docs-panel docs-prose">
+    <h2>Where review context should live</h2>
+    <p>Keep application-specific fields in metadata rather than adding engine columns. That preserves the generic review model while still carrying the context your host application needs.</p>
+    <%= render "shared/code_block", code: metadata_payload, language: "ruby", label: "Metadata Strategy" %>
+  </article>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Source of truth</h3>
+      <p>Use your Git provider, CI pipeline, or internal service objects to gather source and target state before the review is created.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Normalization</h3>
+      <p>Convert each file or virtual document into a stable <%= inline_code("path") %> and diffable content before it reaches Reviewkit.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Review persistence</h3>
+      <p>Create a Reviewkit review from those normalized files and store comments, approvals, and workflow state in the host app.</p>
+    </article>
+  </section>
+
+  <article class="docs-panel docs-prose">
+    <h2>What Reviewkit does not do</h2>
+    <p>Reviewkit does not fetch repository data, calculate mergeability, or apply approved changes back to your source system. That remains the responsibility of your application-specific integration layer.</p>
+  </article>
+</section>

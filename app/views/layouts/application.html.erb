@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <title><%= site_page_title %></title>
+    <meta name="description" content="<%= site_page_description %>">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <meta name="robots" content="<%= site_page_robots %>">
+    <meta name="turbo-prefetch" content="false">
+    <meta name="author" content="Dhairya Gabhawala">
+    <%= tag.link rel: "canonical", href: site_page_url %>
+    <%= tag.link rel: "icon", href: "/favicon.ico", sizes: "any" %>
+    <%= tag.link rel: "icon", type: "image/png", href: "/brand/favicon-32x32.png", sizes: "32x32" %>
+    <%= tag.link rel: "icon", type: "image/png", href: "/brand/favicon-16x16.png", sizes: "16x16" %>
+    <%= tag.link rel: "apple-touch-icon", href: "/brand/apple-touch-icon.png", sizes: "180x180" %>
+    <%= tag.link rel: "manifest", href: "/manifest.webmanifest" %>
+    <meta property="og:type" content="<%= site_open_graph_type %>">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="Reviewkit Documentation">
+    <meta property="og:title" content="<%= site_page_title %>">
+    <meta property="og:description" content="<%= site_page_description %>">
+    <meta property="og:url" content="<%= site_page_url %>">
+    <meta property="og:image" content="<%= site_social_image_url %>">
+    <meta property="og:image:alt" content="<%= site_social_image_alt %>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <% if site_page_last_modified_at.present? %>
+      <meta property="article:modified_time" content="<%= site_page_last_modified_at %>">
+    <% end %>
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<%= site_page_title %>">
+    <meta name="twitter:description" content="<%= site_page_description %>">
+    <meta name="twitter:image" content="<%= site_social_image_url %>">
+    <meta name="twitter:image:alt" content="<%= site_social_image_alt %>">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <%= tag.script type: "application/ld+json", nonce: content_security_policy_nonce do %>
+      <%= raw json_escape(site_structured_data) %>
+    <% end %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= tag.style nonce: content_security_policy_nonce do %>
+      <%= raw code_highlight_styles %>
+    <% end %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="site-body">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="site-background" aria-hidden="true"></div>
+
+    <div class="site-shell">
+      <%= render "shared/header" %>
+
+      <main id="main-content" class="site-main" tabindex="-1">
+        <% if full_width_shell? %>
+          <%= yield %>
+        <% else %>
+          <div class="docs-layout">
+            <%= render "shared/docs_sidebar" %>
+
+            <section class="docs-content">
+              <%= yield %>
+            </section>
+          </div>
+        <% end %>
+      </main>
+
+      <%= render "shared/footer" %>
+    </div>
+  </body>
+</html>

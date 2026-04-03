@@ -1,0 +1,95 @@
+<%
+configuration = <<~RUBY
+  Reviewkit.configure do |config|
+    config.current_actor = lambda do |controller|
+      controller.current_user
+    end
+
+    config.authorize_action = lambda do |_controller, action, _record = nil, **_context|
+      !%i[destroy].include?(action)
+    end
+
+    config.layout = "application"
+    config.intraline_limits.max_review_files = 50
+    config.intraline_limits.max_changed_lines = 50
+    config.intraline_limits.max_line_length = 500
+  end
+RUBY
+
+review_extension = <<~RUBY
+  module Reviewkit
+    module ReviewExtension
+      extend ActiveSupport::Concern
+
+      included do
+        validates :review_type, presence: true
+        after_update :queue_promotion_job, if: :saved_change_to_status?
+      end
+
+      private
+
+      def queue_promotion_job
+        PromotionWorkflowJob.perform_later(id) if approved?
+      end
+    end
+  end
+RUBY
+
+current_example = <<~RUBY
+  Reviewkit::Current.set(actor: Current.user, source: "BulkApprovalJob") do
+    review.approve!
+  end
+RUBY
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Configuration",
+    title: "Keep the engine generic and integrate it through standard Rails patterns",
+    description: "Reviewkit keeps the initializer surface intentionally small. Host-specific workflow lives in generated concerns, normal Rails callbacks, optional notifications, and a few conservative rendering limits you can tune for your content." %>
+
+  <article class="docs-panel docs-prose">
+    <%= render "shared/code_block", code: configuration, language: "ruby", label: "Initializer" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Use model concerns for workflow logic</h2>
+    <p>Instead of initializer-level approve or reject callbacks, Reviewkit encourages host apps to attach workflow logic in the generated model concerns. That lets different review types behave differently without adding a global callback DSL to the engine.</p>
+    <%= render "shared/code_block", code: review_extension, language: "ruby", label: "Generated Review Extension" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Set actor context outside controller flow</h2>
+    <p>Controllers and the review creation service populate <%= inline_code("Reviewkit::Current") %> automatically. If the host app updates review records in a job or service object, wrap the change with <%= inline_code("Reviewkit::Current.set") %> so notifications and model callbacks still know which actor initiated the change.</p>
+    <%= render "shared/code_block", code: current_example, language: "ruby", label: "Current Context" %>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Keep intraline diffing on a budget</h2>
+    <p>Intraline highlighting is useful, but it is still extra diff work. Reviewkit ships with conservative defaults so very large reviews fall back to normal line-level changes before they become expensive.</p>
+    <p>The defaults are tuned for a typical application review: up to <%= inline_code("50") %> files in a review, up to <%= inline_code("50") %> changed lines in a document, and up to <%= inline_code("500") %> characters on either side of a changed line. Raise or lower those limits based on the kind of content your host app reviews most often.</p>
+  </article>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3><%= inline_code("current_actor") %></h3>
+      <p>The callback runs in controller context and returns the record that should be stored on comments, thread resolution, and notification payloads.</p>
+    </article>
+    <article class="feature-card">
+      <h3><%= inline_code("authorize_action") %></h3>
+      <p>The authorization callback is raise-free. Return <%= inline_code("true") %> or <%= inline_code("false") %> and the engine handles HTML and Turbo responses appropriately.</p>
+    </article>
+    <article class="feature-card">
+      <h3><%= inline_code("layout") %></h3>
+      <p>Use a host layout when you want the engine inside the application shell. If the layout already includes <%= inline_code("javascript_importmap_tags") %>, render <%= inline_code("reviewkit_assets") %> so the engine stylesheet still loads.</p>
+    </article>
+    <article class="feature-card">
+      <h3><%= inline_code("intraline_limits") %></h3>
+      <p>Use these limits to cap intraline highlighting by review size, changed-line count, and line length so large reviews degrade gracefully to standard changed rows.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Notifications</h3>
+      <p>Use <%= inline_code("ActiveSupport::Notifications") %> when you need observational events for auditing or metrics. Use model callbacks when you need host-owned workflow behavior.</p>
+    </article>
+  </section>
+</section>

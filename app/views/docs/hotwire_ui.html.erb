@@ -1,0 +1,71 @@
+<%
+entrypoint = <<~JAVASCRIPT
+  import "@hotwired/turbo-rails"
+  import { Application } from "@hotwired/stimulus"
+  import FileNavController from "reviewkit/controllers/file_nav_controller"
+  import ReviewIndexController from "reviewkit/controllers/review_index_controller"
+
+  const application = Application.start()
+  application.register("reviewkit--file-nav", FileNavController)
+  application.register("reviewkit--review-index", ReviewIndexController)
+JAVASCRIPT
+
+controller_code = <<~JAVASCRIPT
+  export default class extends Controller {
+    static targets = ["count", "empty", "filter", "row", "search"]
+
+    filter() {
+      const query = this.searchTarget.value.toLowerCase().trim()
+      let visibleCount = 0
+
+      this.rowTargets.forEach((row) => {
+        const visible = row.dataset.search.toLowerCase().includes(query)
+        row.hidden = !visible
+        visibleCount += visible ? 1 : 0
+      })
+
+      this.countTarget.textContent = visibleCount.toString()
+      this.emptyTarget.hidden = visibleCount > 0
+    }
+  }
+JAVASCRIPT
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Hotwire UI",
+    title: "A Rails-only review UI powered by importmap, Turbo, and Stimulus",
+    description: "Reviewkit stays Rails-native: the engine ships an importmap entrypoint, a lightweight Stimulus controller for file navigation, Turbo responses for inline review updates, and TailwindCSS for the visual layer." %>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Importmap entrypoint</h3>
+      <p>The engine exposes <%= inline_code("reviewkit/application") %> through importmap. The default layout imports that entrypoint directly, and a custom host layout can do the same via <%= inline_code("reviewkit_assets") %>.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Turbo Stream updates</h3>
+      <p>Thread creation, replies, thread status updates, and deletions respond with Turbo Streams, keeping the review page interactive without a separate frontend stack.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Turbo file switching</h3>
+      <p>The selected file and the split or unified mode toggle both round-trip through Turbo Frames, so host apps get URL-addressable review navigation without a client-side router.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Stimulus controller</h3>
+      <p>The shipped controllers handle the searchable review index and the file search in the sidebar while Turbo remains responsible for review selection, split or unified switching, and thread opening.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Turbo Frame embedding</h3>
+      <p>When a host app targets a Reviewkit route from a Turbo Frame, the engine skips the full-page shell and returns frame-ready review content automatically.</p>
+    </article>
+  </section>
+
+  <%= render "shared/code_block", code: entrypoint, language: "javascript", label: "Engine Entrypoint" %>
+  <%= render "shared/code_block", code: controller_code, language: "javascript", label: "Review Index Controller" %>
+
+  <article class="docs-panel docs-prose">
+    <h2>TailwindCSS and shipped views</h2>
+    <p>The engine ships prebuilt CSS and default ERB views. Host apps can use the defaults or copy the views with <%= inline_code("bin/rails generate reviewkit:views") %> to customize the review surface while keeping the same data model and routes.</p>
+    <p>For embedded review flows, the same views now back both full-page rendering and Turbo Frame rendering, which keeps the turnkey UI and the host-app integration path aligned.</p>
+  </article>
+</section>

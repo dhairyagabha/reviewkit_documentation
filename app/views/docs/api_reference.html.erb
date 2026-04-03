@@ -1,0 +1,169 @@
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "API Reference",
+    title: "Public APIs host applications integrate with most often",
+    description: "Reviewkit keeps its public surface intentionally small: configure the engine, create immutable reviews, extend it through generated concerns, and observe lifecycle events when needed." %>
+
+  <section class="api-section">
+    <header class="api-section__header">
+      <p class="api-section__eyebrow">Configuration</p>
+      <h2>Initializer surface</h2>
+      <p>These are the primary integration points for identity, authorization, layout behavior, and intraline diff budgets.</p>
+    </header>
+
+    <div class="api-list">
+      <article class="api-list__item">
+        <h3><%= inline_code("Reviewkit.configure") %></h3>
+        <p>Yield the global configuration object and define how the engine resolves current actors, enforces permissions, and chooses its layout.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("config.current_actor") %></h3>
+        <p>Resolve the current reviewer or commenter from controller context so comments, thread resolution, and notifications persist the correct actor.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("config.authorize_action") %></h3>
+        <p>Gate review visibility and mutations without coupling the engine to any specific authorization library.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("config.layout") %></h3>
+        <p>Select the full-page layout used by engine controllers when you want the review UI inside a host application shell.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("config.intraline_limits") %></h3>
+        <p>Configure the guardrails around intraline highlighting. The shipped defaults stay conservative: <%= inline_code("max_review_files = 50") %>, <%= inline_code("max_changed_lines = 50") %>, and <%= inline_code("max_line_length = 500") %>.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="api-section">
+    <header class="api-section__header">
+      <p class="api-section__eyebrow">Services</p>
+      <h2>Primary write path</h2>
+      <p>Most host applications only need one service object plus the review records themselves.</p>
+    </header>
+
+    <div class="api-list">
+      <article class="api-list__item">
+        <h3><%= inline_code("Reviewkit::Reviews::Create.call") %></h3>
+        <div class="api-list__meta">
+          <span>Creates a review and its ordered documents in one transaction</span>
+          <code>title:</code>
+          <code>description:</code>
+          <code>documents:</code>
+          <code>metadata:</code>
+          <code>review_attributes:</code>
+        </div>
+        <p>Pass review-level data together with immutable document snapshots. Use <%= inline_code("review_attributes") %> for host-added columns such as <%= inline_code("review_type") %>.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("Reviewkit::Diffs::SplitDiff.call") %></h3>
+        <div class="api-list__meta">
+          <span>Returns deterministic split-diff rows</span>
+          <code>old_content</code>
+          <code>new_content</code>
+        </div>
+        <p>Produces the normalized line structure stored on documents and rendered by the review UI.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="api-section">
+    <header class="api-section__header">
+      <p class="api-section__eyebrow">Models</p>
+      <h2>Core persistence records</h2>
+      <p>Reviewkit keeps the persistence model compact: one review, many documents, line-anchored discussion threads, and comments inside each thread.</p>
+    </header>
+
+    <div class="api-list">
+      <article class="api-list__item">
+        <h3><%= inline_code("Reviewkit::Review") %></h3>
+        <p>Container record for one immutable review snapshot. Stores title, description, status, external reference, metadata, optional polymorphic <%= inline_code("reviewable") %>, and optional polymorphic <%= inline_code("creator") %>.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("Reviewkit::Document") %></h3>
+        <p>Stores one reviewable file or virtual file with path, language, old/new content, cached diff rows, and metadata.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("Reviewkit::ReviewThread") %></h3>
+        <p>Anchors a discussion to a specific diff row by side, line numbers, and line code. Tracks thread status, metadata, and optional polymorphic <%= inline_code("resolved_by") %>.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("Reviewkit::Comment") %></h3>
+        <p>Stores one threaded comment or reply with polymorphic <%= inline_code("author") %>, body content, and host-defined metadata.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("Reviewkit::Current") %></h3>
+        <p>Carries actor, controller, and source context through controller actions and service objects. Use <%= inline_code("Reviewkit::Current.set") %> when mutating review records outside controller flow.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="api-section">
+    <header class="api-section__header">
+      <p class="api-section__eyebrow">Extensions</p>
+      <h2>Host-app customization points</h2>
+      <p>Reviewkit is meant to be extended through generated concerns and protected controller methods instead of monkey patches.</p>
+    </header>
+
+    <div class="api-list">
+      <article class="api-list__item">
+        <h3><%= inline_code("bin/rails generate reviewkit:models") %></h3>
+        <p>Generates host-side model concerns for <%= inline_code("Review") %>, <%= inline_code("ReviewThread") %>, and <%= inline_code("Comment") %>. Use them for validations, scopes, and standard Rails callbacks like <%= inline_code("after_update") %> or <%= inline_code("after_commit") %>.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("bin/rails generate reviewkit:controllers") %></h3>
+        <p>Generates host-side controller concerns that prepend into the engine controllers. This is the supported path for extending params, scopes, redirects, and flow behavior.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("permitted_review_attributes") %></h3>
+        <p>The most common controller extension point. Override it in the generated review controller concern to permit host attributes like <%= inline_code("review_type") %>.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("reviews_scope") %>, <%= inline_code("review_scope") %>, <%= inline_code("comment_scope") %></h3>
+        <p>Use these protected methods when the host app needs to scope visibility or add eager-loading behavior.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("review_redirect_path") %>, <%= inline_code("thread_redirect_path") %>, <%= inline_code("comment_frame_redirect_path") %></h3>
+        <p>Override these when the host app needs different navigation or frame fallback behavior.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="api-section">
+    <header class="api-section__header">
+      <p class="api-section__eyebrow">Notifications</p>
+      <h2>Observational runtime events</h2>
+      <p>Reviewkit emits `ActiveSupport::Notifications` events for auditing, analytics, and background workflows.</p>
+    </header>
+
+    <div class="api-list">
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.review.status_changed") %></h3>
+        <p>Emitted after review status transitions such as <%= inline_code("open -> approved") %>.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.review_thread.status_changed") %></h3>
+        <p>Emitted after thread status transitions such as <%= inline_code("open -> resolved") %> or <%= inline_code("open -> outdated") %>.</p>
+      </article>
+
+      <article class="api-list__item">
+        <h3><%= inline_code("reviewkit.comment.created") %>, <%= inline_code("reviewkit.comment.updated") %>, <%= inline_code("reviewkit.comment.destroyed") %></h3>
+        <p>Emitted as comments are created, edited, and deleted. These complement model callbacks rather than replace them.</p>
+      </article>
+    </div>
+  </section>
+</section>

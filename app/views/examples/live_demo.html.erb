@@ -1,0 +1,47 @@
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Live Demo",
+    title: "Open the real mounted engine",
+    description: "This site seeds a small set of sample reviews through the same public APIs your host application would use. The buttons below open the mounted index and a featured review in the actual Reviewkit engine." %>
+
+  <section class="metric-grid">
+    <article class="metric-card">
+      <dt>Reference</dt>
+      <dd><%= demo_review.external_reference %></dd>
+    </article>
+    <article class="metric-card">
+      <dt>Documents</dt>
+      <dd><%= demo_review.documents.count %> virtual files</dd>
+    </article>
+    <article class="metric-card">
+      <dt>Open threads</dt>
+      <dd><%= demo_review.open_threads_count %> active discussions</dd>
+    </article>
+  </section>
+
+  <div class="landing-hero__actions">
+    <%= link_to "Open Review Index", demo_reviews_path, class: "docs-button docs-button--primary" %>
+    <%= link_to "Open Featured Review", demo_review_path, class: "docs-button" %>
+    <%= link_to "See Intraline Diff", example_path("intraline-diff"), class: "docs-button" %>
+    <%= link_to "See Embedded Frame", example_path("embedded-frame"), class: "docs-button docs-button--accent" %>
+  </div>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Searchable review index</h3>
+      <p>Open the mounted index to filter reviews by title, reference, or description and quickly jump into a review from a GitHub-style table layout.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Split diff rendering</h3>
+      <p>Inspect Rails-flavored file paths and the side-by-side review layout rendered by the actual engine views.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Line comment affordances</h3>
+      <p>Open a thread directly from a diff row through Turbo-driven review updates and the engine's inline thread rendering.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Thread lifecycle</h3>
+      <p>Resolve and reopen discussions without leaving the review page or resorting to a separate frontend application.</p>
+    </article>
+  </section>
+</section>

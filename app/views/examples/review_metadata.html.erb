@@ -1,0 +1,31 @@
+<% review_payload = JSON.pretty_generate(
+  {
+    review: demo_review.metadata,
+    documents: demo_review.documents.map { |document| { path: document.path, metadata: document.metadata } },
+    threads: demo_review.review_threads.map { |thread| { line_code: thread.line_code, metadata: thread.metadata } }
+  }
+) + "\n" %>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Review Metadata",
+    title: "A realistic Rails review payload",
+    description: "This example shows the kind of JSON metadata a host application can attach to Reviewkit records while still keeping the engine generic." %>
+
+  <%= render "shared/code_block", code: review_payload, language: "json", label: "Seeded Demo Metadata" %>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Host application responsibility</h3>
+      <p>Your Rails app decides which pull request, branch, or workflow context belongs on the review before it is created.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Reviewkit responsibility</h3>
+      <p>The engine stores the immutable diff documents and persistent comment threads once those inputs are normalized.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Workflow responsibility</h3>
+      <p>The host app still owns approvals, merge policy, notifications, and whatever “done” means for the review lifecycle.</p>
+    </article>
+  </section>
+</section>

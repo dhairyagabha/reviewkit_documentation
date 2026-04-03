@@ -1,0 +1,70 @@
+<%
+create_review = <<~RUBY
+  review = Reviewkit::Reviews::Create.call(
+    title: "Checkout submission hardening",
+    description: "Pre-merge review for the checkout submission safety changes.",
+    creator: current_user,
+    external_reference: "PR-204",
+    status: "open",
+    metadata: {
+      branch: "feature/checkout-guard",
+      base_branch: "main",
+      commit_sha: "9f3c1d2"
+    },
+    review_attributes: {
+      review_type: "code"
+    },
+    documents: [
+      {
+        path: "app/services/checkouts/submit_order.rb",
+        language: "ruby",
+        old_content: "def call(order)\\n  order.update!(submitted_at: Time.current)\\nend\\n",
+        new_content: "def call(order)\\n  return false unless order.ready_for_submission?\\n\\n  order.update!(submitted_at: Time.current, status: \\"submitted\\")\\nend\\n",
+        metadata: {
+          resource_id: "app/services/checkouts/submit_order.rb",
+          revision_id: "9f3c1d2"
+        }
+      }
+    ]
+  )
+RUBY
+
+routes = <<~RUBY
+  mount Reviewkit::Engine => "/reviews"
+RUBY
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Quick Start",
+    title: "Create a review from virtual files",
+    description: "The main workflow is simple: normalize your source material into immutable documents, create the review, and send reviewers to the mounted engine." %>
+
+  <article class="docs-panel docs-prose">
+    <h2>1. Normalize your diff input</h2>
+    <p>Reviewkit does not fetch or compare your domain data directly. Your host app provides immutable documents with <%= inline_code("path") %>, <%= inline_code("language") %>, <%= inline_code("old_content") %>, <%= inline_code("new_content") %>, and optional metadata.</p>
+  </article>
+
+  <%= render "shared/code_block", code: create_review, language: "ruby", label: "Review Creation Service" %>
+
+  <article class="docs-panel docs-prose">
+    <h2>2. Mount and open the engine</h2>
+    <p>Once the review exists, send reviewers to the mounted engine route. The engine handles listing reviews, switching files with Turbo, rendering split or unified diffs, starting line discussions, replying, resolving, and reopening threads.</p>
+    <%= render "shared/code_block", code: routes, language: "ruby", label: "Routes" %>
+  </article>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Keep snapshots immutable</h3>
+      <p>Comments should point to the exact diff the reviewer saw. Create a new review when the underlying source changes substantially instead of mutating documents in place.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Add domain metadata freely</h3>
+      <p>Because metadata is JSON on reviews, documents, threads, and comments, you can store pull request numbers, Git commit SHAs, or internal workflow context without changing the schema.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Let the host app stay in control</h3>
+      <p>Your application still decides how diffs are generated, who can review them, what “approval” means, and which host-side callbacks or notifications should run after approval or rejection.</p>
+    </article>
+  </section>
+</section>

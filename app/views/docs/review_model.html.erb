@@ -1,0 +1,44 @@
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Review Model",
+    title: "The records that power a Reviewkit review",
+    description: "Reviewkit keeps the persistence model compact: reviews own documents, documents own line threads, and threads own comments." %>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Review</h3>
+      <p>Container for one immutable review session, with <%= inline_code("title") %>, <%= inline_code("status") %>, <%= inline_code("external_reference") %>, optional <%= inline_code("reviewable") %>, and JSON metadata.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Document</h3>
+      <p>One file or virtual file inside the review, including <%= inline_code("path") %>, <%= inline_code("language") %>, old/new content, computed diff cache, and metadata.</p>
+    </article>
+    <article class="feature-card">
+      <h3>ReviewThread</h3>
+      <p>A discussion anchored to one diff row with <%= inline_code("side") %>, line numbers, a stable <%= inline_code("line_code") %>, status, and metadata.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Comment</h3>
+      <p>One comment or reply inside a thread, with <%= inline_code("body") %>, optional polymorphic <%= inline_code("author") %>, optional edit state, and metadata.</p>
+    </article>
+  </section>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Review statuses</h3>
+      <p>The engine keeps review lifecycle deliberately small: <%= inline_code("draft") %>, <%= inline_code("open") %>, and <%= inline_code("closed") %>. Richer workflow belongs in the host app.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Document statuses</h3>
+      <p>Documents are classified automatically as <%= inline_code("added") %>, <%= inline_code("removed") %>, <%= inline_code("modified") %>, or <%= inline_code("unchanged") %>.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Thread anchors</h3>
+      <p>The combination of side, line numbers, and line code is what keeps comments attached to the exact immutable row that was reviewed.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Metadata strategy</h3>
+      <p>Reviewkit uses JSON metadata instead of integration-specific columns, which keeps the schema reusable while supporting pull request, file, or revision context cleanly.</p>
+    </article>
+  </section>
+</section>

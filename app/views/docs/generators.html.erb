@@ -1,0 +1,68 @@
+<%
+install_commands = <<~BASH
+  bin/rails generate reviewkit:install
+  bin/rails generate reviewkit:install --mount-path=/reviews
+  bin/rails generate reviewkit:install --mount=false
+BASH
+
+views_command = <<~BASH
+  bin/rails generate reviewkit:views
+BASH
+
+models_command = <<~BASH
+  bin/rails generate reviewkit:models
+BASH
+
+controllers_command = <<~BASH
+  bin/rails generate reviewkit:controllers
+BASH
+%>
+
+<section class="docs-stack">
+  <%= render "shared/page_header",
+    eyebrow: "Generators",
+    title: "Install fast, then extend through generated concerns",
+    description: "Reviewkit ships generators for installation, view overrides, model extensions, and controller extensions so host apps can stay close to the Rails way." %>
+
+  <article class="docs-panel docs-prose">
+    <h2>Install generator</h2>
+    <%= render "shared/code_block", code: install_commands, language: "bash", label: "Install Generator" %>
+  </article>
+
+  <section class="feature-grid">
+    <article class="feature-card">
+      <h3>Initializer</h3>
+      <p>The install generator copies a starter initializer into <%= inline_code("config/initializers/reviewkit.rb") %>.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Route mount</h3>
+      <p>It mounts the engine unless you disable that behavior or choose to mount it manually later.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Migrations</h3>
+      <p>All four engine tables are installed into the host application so the review model is ready to use.</p>
+    </article>
+    <article class="feature-card">
+      <h3>Importmap bootstrap</h3>
+      <p>A minimal host importmap file is created when one is missing.</p>
+    </article>
+  </section>
+
+  <article class="docs-panel docs-prose">
+    <h2>Views generator</h2>
+    <%= render "shared/code_block", code: views_command, language: "bash", label: "Views Generator" %>
+    <p>Use this when the shipped UI is close but not final. The generator copies the engine’s ERB templates into <%= inline_code("app/views/reviewkit") %> so your host app can evolve the review surface without monkey-patching the gem.</p>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Model extension generator</h2>
+    <%= render "shared/code_block", code: models_command, language: "bash", label: "Models Generator" %>
+    <p>This generator creates host-side concerns for <%= inline_code("Review") %>, <%= inline_code("ReviewThread") %>, and <%= inline_code("Comment") %>. Use them for validations, scopes, and Rails callbacks after adding host-specific columns like <%= inline_code("review_type") %>.</p>
+  </article>
+
+  <article class="docs-panel docs-prose">
+    <h2>Controller extension generator</h2>
+    <%= render "shared/code_block", code: controllers_command, language: "bash", label: "Controllers Generator" %>
+    <p>This generator creates host-side controller concerns that prepend into the engine controllers. Use them to extend strong params, scopes, redirects, and flow behavior without replacing the mounted engine routes.</p>
+  </article>
+</section>
